@@ -4,7 +4,6 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3005
 
 
 
-
 // API endpoints
 export const API_ENDPOINTS = {
   // Authentication
@@ -23,6 +22,7 @@ export const API_ENDPOINTS = {
 
 
 
+
   // Users
   USERS: {
     BASE: `${API_BASE_URL}/users`,
@@ -30,6 +30,23 @@ export const API_ENDPOINTS = {
     TOGGLE_STATUS: (id: string) => `${API_BASE_URL}/users/${id}/toggle-status`,
   },
   
+
+
+
+
+// Chats
+CHATS: {
+  BASE: `${API_BASE_URL}/chats`,
+  BY_ID: (chatId: string) => `${API_BASE_URL}/chats/${chatId}`,
+  MESSAGES: (chatId: string) => `${API_BASE_URL}/chats/${chatId}/messages`,
+  CREATE: `${API_BASE_URL}/chats/create`,
+  SEND_MESSAGE: `${API_BASE_URL}/chats/message/send`,
+},
+
+
+
+
+
 
   
   // Roles

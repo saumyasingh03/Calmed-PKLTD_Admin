@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
 import connectDB from './config/database.js';
+
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import roleRoutes from './routes/roles.js';
@@ -14,6 +15,11 @@ import permissionRoutes from './routes/permissions.js';
 import uploadRoutes from './routes/upload.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { initializeDefaultData } from './utils/initializeData.js';
+import chatRoutes from './routes/chatRoutes.js';
+import { initializeSocket } from './sockets//socket.js';
+import http from 'http';
+
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,6 +28,12 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
+
+
+
+const server = http.createServer(app);
+
+
 const PORT = process.env.PORT || 3005;
 
 // Middleware
@@ -53,6 +65,27 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/permissions', permissionRoutes);
 app.use('/api/upload', uploadRoutes);
 
+app.use('/api/chats', chatRoutes);
+
+//saumya routes
+import imageRoutes from "./routes/imageRoutes.js";
+app.use("/api/images", imageRoutes);
+
+import memberRoutes from "./routes/memberRoutes.js";
+app.use("/api/members", memberRoutes);
+
+import documentRoutes from "./routes/documentRoutes.js";
+app.use("/api/documents", documentRoutes);
+
+
+
+
+
+
+initializeSocket(server); // ✅ Socket logic modularized here
+
+
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({ 
@@ -62,6 +95,12 @@ app.get('/api/health', (req, res) => {
     database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected'
   });
 });
+
+
+
+
+
+
 
 // Error handling middleware
 app.use(errorHandler);

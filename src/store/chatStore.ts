@@ -311,44 +311,30 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     }
   },
 
-  fetchChats: async () => {
-    set({ loading: true, error: null });
-    try {
-      // First fetch available users
-      const users = await get().fetchAvailableUsers();
-      
-      // Get current user ID (you might need to get this from user store)
-      const currentUserId = 'current-user'; // This should be the actual current user ID
-      
-      // Generate chats based on real users
-      const chats = generateChatsFromUsers(users, currentUserId);
-      
-      set({ chats, loading: false });
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
-    }
-  },
+fetchChats: async () => {
+  set({ loading: true, error: null });
+  try {
+    const currentUserId = 'current-user'; // replace with actual user ID
+    const response = await apiRequest(`${API_ENDPOINTS.CHATS}/user/${currentUserId}`);
+    set({ chats: response, loading: false });
+  } catch (error: any) {
+    set({ error: error.message, loading: false });
+  }
+},
 
-  fetchMessages: async (chatId: string) => {
-    try {
-      const { chats, availableUsers } = get();
-      const chat = chats.find(c => c.id === chatId);
-      
-      if (chat) {
-        const currentUserId = 'current-user'; // This should be the actual current user ID
-        const messages = generateMessagesForChat(chat, currentUserId);
-        
-        set(state => ({
-          messages: {
-            ...state.messages,
-            [chatId]: messages
-          }
-        }));
+fetchMessages: async (chatId: string) => {
+  try {
+    const response = await apiRequest(`${API_ENDPOINTS.CHATS}/${chatId}/messages`);
+    set((state) => ({
+      messages: {
+        ...state.messages,
+        [chatId]: response
       }
-    } catch (error: any) {
-      set({ error: error.message });
-    }
-  },
+    }));
+  } catch (error: any) {
+    set({ error: error.message });
+  }
+},
 
   sendMessage: async (chatId: string, content: string, type = 'text') => {
     try {
@@ -466,31 +452,16 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     }
   },
 
-  createChat: async (participantIds: string[], name?: string, type = 'group') => {
-    try {
-      const { availableUsers } = get();
-      const participants = availableUsers.filter(user => participantIds.includes(user.id));
-      
-      const newChat: Chat = {
-        id: `chat-${Date.now()}`,
-        name: name || (type === 'direct' ? participants[0]?.name : 'New Chat'),
-        type: type as any,
-        participants,
-        unreadCount: 0,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-
-      set(state => ({
-        chats: [newChat, ...state.chats]
-      }));
-      
-      return newChat.id;
-    } catch (error: any) {
-      set({ error: error.message });
-      throw error;
-    }
-  },
+createChat: async (participants, name, type) => {
+  try {
+    const payload = { participants, name, type };
+    const response = await apiRequest(API_ENDPOINTS.CHATS, 'POST', payload);
+    await get().fetchChats(); // Refresh chat list
+    return response._id; // return new chat ID
+  } catch (error: any) {
+    throw error;
+  }
+},
 
   markAsRead: async (chatId: string) => {
     try {

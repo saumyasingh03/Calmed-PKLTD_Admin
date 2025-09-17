@@ -27,8 +27,28 @@ import {
 } from 'lucide-react';
 import { useUserStore } from '../../store/userStore';
 import { useChatStore } from '../../store/chatStore';
+import { useChatSocket } from '../../store/chatSocket'; // socket client
+ // ✅ your helper file
+
 import EmojiPicker from './EmojiPicker';
 import FileUpload from './FileUpload';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const ChatSystem: React.FC = () => {
   const [selectedChat, setSelectedChat] = useState<string | null>(null);
@@ -41,7 +61,7 @@ const ChatSystem: React.FC = () => {
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [newChatName, setNewChatName] = useState('');
   const [newChatType, setNewChatType] = useState<'direct' | 'group'>('direct');
-  
+  const { joinRoom, sendMessage: sendRealTimeMessage, cleanup } = useChatSocket();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { currentUser } = useUserStore();
   const { 
@@ -59,6 +79,11 @@ const ChatSystem: React.FC = () => {
     stopRealTimeUpdates
   } = useChatStore();
 
+
+
+
+  
+
   useEffect(() => {
     fetchChats();
     startRealTimeUpdates();
@@ -68,12 +93,19 @@ const ChatSystem: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (selectedChat) {
-      fetchMessages(selectedChat);
-      markAsRead(selectedChat);
-    }
-  }, [selectedChat]);
+useEffect(() => {
+  if (selectedChat) {
+    joinRoom(selectedChat, (msgs) => {
+      setMessages((prev) => ({ ...prev, [selectedChat]: msgs }));
+    });
+  }
+  return () => {
+    cleanup();
+  };
+}, [selectedChat]);
+
+
+
 
   useEffect(() => {
     scrollToBottom();
@@ -83,13 +115,23 @@ const ChatSystem: React.FC = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSendMessage = async () => {
-    if (!message.trim() || !selectedChat) return;
-    
-    await sendMessage(selectedChat, message.trim());
-    setMessage('');
-    setShowEmojiPicker(false);
+const handleSendMessage = () => {
+  if (!message.trim() || !selectedChat) return;
+
+  const newMsg = {
+    chatId: selectedChat,
+    senderId: currentUser.id,
+    senderName: currentUser.name,
+    content: message,
+    type: 'text',
+    timestamp: new Date(),
+    readBy: [currentUser.id]
   };
+
+  sendRealTimeMessage(newMsg); // 🔁 comes from useChatSocket
+  setMessage('');
+};
+
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
